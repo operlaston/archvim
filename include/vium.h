@@ -55,6 +55,7 @@ namespace vium {
     }
   }
 
+
   // set cursor bottom left
   inline void set_cursor_bl() {
     vium::push("[999E");
@@ -63,11 +64,6 @@ namespace vium {
   // set cursor top left
   inline void set_cursor_home() {
     vium::push("[H");
-  }
-
-  // set cursor position
-  inline void set_cursor_pos(size_t row, size_t col) {
-    vium::push("[" + std::to_string(row + 1) + ";" + std::to_string(col + 1) +"H");
   }
 
   inline void save_cursor_pos() {
@@ -145,11 +141,11 @@ namespace vium {
     }
     void transition_to_insert() {
       mode = vium::modes::INSERT;
-      btext = "-- INSERT --"; 
+      btext = "-- INSERT --";
     }
     void transition_to_normal() {
       mode = vium::modes::NORMAL;
-      btext = "-- NORMAL --"; 
+      btext = "-- NORMAL --";
     }
     void transition_to_command() {
       mode = vium::modes::COMMAND;
@@ -159,26 +155,60 @@ namespace vium {
       command = "";
       move_cursor_right(1);
     }
-    void cursor_up(int num_spaces) {
-      if (cursor_row > row_start) {
+    void cursor_up(size_t num_spaces) {
+      if (num_spaces > cursor_row) {
+        size_t row_diff = row_end - row_start;
+        cursor_row = 0;
+        row_start = 0;
+        row_end = row_diff;
+      }
+      else {
         cursor_row-=num_spaces;
+        if (num_spaces > cursor_row - row_start) {
+          scroll_up(num_spaces - (cursor_row - row_start));
+        }
       }
     }
-    void cursor_down(int num_spaces) {
-      if (cursor_row < row_end) {
+    void cursor_down(size_t num_spaces) {
+      if (num_spaces > rows.size() - 1 - cursor_row) {
+        size_t row_diff = row_end - row_start;
+        cursor_row = rows.size() - 1;
+        row_end = rows.size() - 1;
+        row_start = row_end - row_diff;
+      }
+      else {
         cursor_row+=num_spaces;
+        if (num_spaces > row_end - cursor_row) {
+          scroll_down(num_spaces - (row_end - cursor_row));
+        }
       }
     }
     void cursor_left(int num_spaces) {
-      if (cursor_col > col_start) {
-        cursor_col-=num_spaces;
-      }
+      cursor_col-=num_spaces;
     }
     void cursor_right(int num_spaces) {
-      if (cursor_col < col_end) {
-        cursor_col+=num_spaces;
+      cursor_col+=num_spaces;
+    }
+    void scroll_down(size_t num_rows) {
+      if (row_end + num_rows >= rows.size()) {
+        num_rows = rows.size() - row_end - 1;
       }
+      row_start += num_rows;
+      row_end += num_rows;
+    }
+    void scroll_up(size_t num_rows) {
+      if (num_rows > row_start) {
+        num_rows = row_start;
+      }
+      row_start -= num_rows;
+      row_end -= num_rows;
     }
   };
 
+  // set cursor position given absolute row and col
+  inline void set_cursor_pos(size_t row, size_t col, const state& editor) {
+    row -= editor.row_start;
+    col -= editor.col_start;
+    vium::push("[" + std::to_string(row + 1) + ";" + std::to_string(col + 1) +"H");
+  }
 }

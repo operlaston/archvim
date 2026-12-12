@@ -129,7 +129,7 @@ void draw_screen() {
     }
     vium::move_cursor_start_next();
   }
-  vium::set_cursor_pos(editor.cursor_row, editor.cursor_col);
+  vium::set_cursor_pos(editor.cursor_row, editor.cursor_col, editor);
 }
 
 int main(int argc, char** argv) {
