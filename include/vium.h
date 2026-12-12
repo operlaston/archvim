@@ -121,6 +121,7 @@ namespace vium {
     bool should_exit;
     size_t cursor_row;
     size_t cursor_col;
+    size_t saved_cursor_col;
 
     size_t row_start;
     size_t row_end;
@@ -133,6 +134,7 @@ namespace vium {
       should_exit{false},
       cursor_row{},
       cursor_col{},
+      saved_cursor_col{},
       row_start{},
       col_start{}
     {
@@ -163,16 +165,19 @@ namespace vium {
       }
       cursor_row-=num_spaces;
       // cursor column cannot exceed the length of the new row
-      cursor_col = std::min(cursor_col, rows[cursor_row].size() - 1);
+      size_t curr_row_last_col = rows[cursor_row].size() > 0 ? rows[cursor_row].size() - 1 : 0;
+      cursor_col = std::min(saved_cursor_col, curr_row_last_col);
     }
     void cursor_down(size_t num_spaces) {
+      if (rows.size() == 0) return;
       num_spaces = std::min(num_spaces, rows.size() - 1 - cursor_row);
       if (num_spaces > row_end - cursor_row) {
         scroll_down(num_spaces - (row_end - cursor_row));
       }
       cursor_row+=num_spaces;
       // cursor column cannot exceed the length of the new row
-      cursor_col = std::min(cursor_col, rows[cursor_row].size() - 1);
+      size_t curr_row_last_col = rows[cursor_row].size() > 0 ? rows[cursor_row].size() - 1 : 0;
+      cursor_col = std::min(saved_cursor_col, curr_row_last_col);
     }
     void cursor_left(size_t num_spaces) {
       num_spaces = std::min(num_spaces, cursor_col);
@@ -180,13 +185,16 @@ namespace vium {
         scroll_left(num_spaces - (cursor_col - col_start));
       }
       cursor_col -= num_spaces;
+      saved_cursor_col = cursor_col;
     }
     void cursor_right(size_t num_spaces) {
-      num_spaces = std::min(num_spaces, rows[cursor_row].size() - 1 - cursor_col);
+      size_t curr_row_last_col = rows[cursor_row].size() > 0 ? rows[cursor_row].size() - 1 : 0;
+      num_spaces = std::min(num_spaces, curr_row_last_col - cursor_col);
       if (num_spaces > col_end - cursor_col) {
         scroll_right(num_spaces - (col_end - cursor_col));
       }
       cursor_col+=num_spaces;
+      saved_cursor_col = cursor_col;
     }
     void scroll_up(size_t num_rows) {
       num_rows = std::min(num_rows, row_start);
@@ -194,6 +202,7 @@ namespace vium {
       row_end -= num_rows;
     }
     void scroll_down(size_t num_rows) {
+      if (rows.size() == 0) return;
       num_rows = std::min(num_rows, rows.size() - 1 - row_end);
       row_start += num_rows;
       row_end += num_rows;
@@ -204,7 +213,8 @@ namespace vium {
       col_end -= num_cols;
     }
     void scroll_right(size_t num_cols) {
-      num_cols = std::min(num_cols, rows[cursor_row].size() - 1 - col_end);
+      size_t curr_row_last_col = rows[cursor_row].size() > 0 ? rows[cursor_row].size() - 1 : 0;
+      num_cols = std::min(num_cols, curr_row_last_col - col_end);
       col_start += num_cols;
       col_end += num_cols;
     }
