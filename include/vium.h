@@ -184,6 +184,7 @@ namespace vium {
         scroll_left(num_spaces - (cursor_col - col_start));
       }
       if (num_spaces > 0) {
+        // only update saved column position if we actually moved horizontally
         cursor_col -= num_spaces;
         saved_cursor_col = cursor_col;
       }
@@ -195,6 +196,7 @@ namespace vium {
         scroll_right(num_spaces - (col_end - cursor_col));
       }
       if (num_spaces > 0) {
+        // only update saved column position if we actually moved horizontally
         cursor_col+=num_spaces;
         saved_cursor_col = cursor_col;
       }
