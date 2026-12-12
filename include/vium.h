@@ -157,10 +157,7 @@ namespace vium {
     }
     void cursor_up(size_t num_spaces) {
       if (num_spaces > cursor_row) {
-        size_t row_diff = row_end - row_start;
-        cursor_row = 0;
-        row_start = 0;
-        row_end = row_diff;
+        num_spaces = cursor_row;
       }
       else {
         cursor_row-=num_spaces;
@@ -171,10 +168,7 @@ namespace vium {
     }
     void cursor_down(size_t num_spaces) {
       if (num_spaces > rows.size() - 1 - cursor_row) {
-        size_t row_diff = row_end - row_start;
-        cursor_row = rows.size() - 1;
-        row_end = rows.size() - 1;
-        row_start = row_end - row_diff;
+        num_spaces = rows.size() - 1 - cursor_row;
       }
       else {
         cursor_row+=num_spaces;
