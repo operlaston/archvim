@@ -135,7 +135,7 @@ void draw_screen() {
   vium::set_cursor_bl();
   std::cout << "cursor: " << editor.cursor_row << "," << editor.cursor_col << " | row start,end: " << editor.row_start
     << "," << editor.row_end << " | col start,end: " << editor.col_start << "," << editor.col_end 
-    << "| row length: " << editor.rows[editor.row_start].size() << std::flush;
+    << "| row length: " << editor.rows[editor.cursor_row].size() << std::flush;
   vium::set_cursor_pos(editor.cursor_row, editor.cursor_col, editor);
 }
 

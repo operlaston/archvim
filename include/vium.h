@@ -183,8 +183,10 @@ namespace vium {
       if (num_spaces > cursor_col - col_start) {
         scroll_left(num_spaces - (cursor_col - col_start));
       }
-      cursor_col -= num_spaces;
-      saved_cursor_col = cursor_col;
+      if (num_spaces > 0) {
+        cursor_col -= num_spaces;
+        saved_cursor_col = cursor_col;
+      }
     }
     void cursor_right(size_t num_spaces) {
       size_t curr_row_last_col = rows[cursor_row].size() > 0 ? rows[cursor_row].size() - 1 : 0;
@@ -192,8 +194,10 @@ namespace vium {
       if (num_spaces > col_end - cursor_col) {
         scroll_right(num_spaces - (col_end - cursor_col));
       }
-      cursor_col+=num_spaces;
-      saved_cursor_col = cursor_col;
+      if (num_spaces > 0) {
+        cursor_col+=num_spaces;
+        saved_cursor_col = cursor_col;
+      }
     }
     void scroll_up(size_t num_rows) {
       num_rows = std::min(num_rows, row_start);
