@@ -169,7 +169,6 @@ namespace vium {
       cursor_col = std::min(saved_cursor_col, curr_row_last_col);
     }
     void cursor_down(size_t num_spaces) {
-      if (rows.size() == 0) return;
       num_spaces = std::min(num_spaces, rows.size() - 1 - cursor_row);
       if (num_spaces > row_end - cursor_row) {
         scroll_down(num_spaces - (row_end - cursor_row));
@@ -202,7 +201,6 @@ namespace vium {
       row_end -= num_rows;
     }
     void scroll_down(size_t num_rows) {
-      if (rows.size() == 0) return;
       num_rows = std::min(num_rows, rows.size() - 1 - row_end);
       row_start += num_rows;
       row_end += num_rows;

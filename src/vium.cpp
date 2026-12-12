@@ -78,7 +78,6 @@ void read_in_file(const char *filename) {
   int read_fd = open(filename, O_RDONLY);
   if (read_fd < 0) {
     perror("fileno");
-    close(read_fd);
     std::exit(1);
   }
 
@@ -115,6 +114,9 @@ void read_in_file(const char *filename) {
       line.pop_back();
     }
     vium::state::rows.push_back(std::move(line));
+  }
+  if (vium::state::rows.empty()) {
+    vium::state::rows.emplace_back();
   }
 }
 
