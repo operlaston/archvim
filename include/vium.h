@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <string>
@@ -156,46 +157,56 @@ namespace vium {
       move_cursor_right(1);
     }
     void cursor_up(size_t num_spaces) {
-      if (num_spaces > cursor_row) {
-        num_spaces = cursor_row;
+      num_spaces = std::min(num_spaces, cursor_row);
+      if (num_spaces > cursor_row - row_start) {
+        scroll_up(num_spaces - (cursor_row - row_start));
       }
-      else {
-        cursor_row-=num_spaces;
-        if (num_spaces > cursor_row - row_start) {
-          scroll_up(num_spaces - (cursor_row - row_start));
-        }
-      }
+      cursor_row-=num_spaces;
+      // cursor column cannot exceed the length of the new row
+      cursor_col = std::min(cursor_col, rows[cursor_row].size() - 1);
     }
     void cursor_down(size_t num_spaces) {
-      if (num_spaces > rows.size() - 1 - cursor_row) {
-        num_spaces = rows.size() - 1 - cursor_row;
+      num_spaces = std::min(num_spaces, rows.size() - 1 - cursor_row);
+      if (num_spaces > row_end - cursor_row) {
+        scroll_down(num_spaces - (row_end - cursor_row));
       }
-      else {
-        cursor_row+=num_spaces;
-        if (num_spaces > row_end - cursor_row) {
-          scroll_down(num_spaces - (row_end - cursor_row));
-        }
+      cursor_row+=num_spaces;
+      // cursor column cannot exceed the length of the new row
+      cursor_col = std::min(cursor_col, rows[cursor_row].size() - 1);
+    }
+    void cursor_left(size_t num_spaces) {
+      num_spaces = std::min(num_spaces, cursor_col);
+      if (num_spaces > cursor_col - col_start) {
+        scroll_left(num_spaces - (cursor_col - col_start));
       }
+      cursor_col -= num_spaces;
     }
-    void cursor_left(int num_spaces) {
-      cursor_col-=num_spaces;
-    }
-    void cursor_right(int num_spaces) {
+    void cursor_right(size_t num_spaces) {
+      num_spaces = std::min(num_spaces, rows[cursor_row].size() - 1 - cursor_col);
+      if (num_spaces > col_end - cursor_col) {
+        scroll_right(num_spaces - (col_end - cursor_col));
+      }
       cursor_col+=num_spaces;
     }
+    void scroll_up(size_t num_rows) {
+      num_rows = std::min(num_rows, row_start);
+      row_start -= num_rows;
+      row_end -= num_rows;
+    }
     void scroll_down(size_t num_rows) {
-      if (row_end + num_rows >= rows.size()) {
-        num_rows = rows.size() - row_end - 1;
-      }
+      num_rows = std::min(num_rows, rows.size() - 1 - row_end);
       row_start += num_rows;
       row_end += num_rows;
     }
-    void scroll_up(size_t num_rows) {
-      if (num_rows > row_start) {
-        num_rows = row_start;
-      }
-      row_start -= num_rows;
-      row_end -= num_rows;
+    void scroll_left(size_t num_cols) {
+      num_cols = std::min(num_cols, col_start);
+      col_start -= num_cols;
+      col_end -= num_cols;
+    }
+    void scroll_right(size_t num_cols) {
+      num_cols = std::min(num_cols, rows[cursor_row].size() - 1 - col_end);
+      col_start += num_cols;
+      col_end += num_cols;
     }
   };
 

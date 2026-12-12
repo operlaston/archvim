@@ -125,10 +125,15 @@ void draw_screen() {
   for (size_t i = editor.row_start; i <= editor.row_end && i < vium::state::rows.size(); i++) {
     const std::string& curr_row = vium::state::rows[i];
     if (editor.col_start <= curr_row.size()) {
-      vium::safe_write(curr_row.data(), std::min(curr_row.size(), editor.col_end + 1) - editor.col_start);
+      vium::safe_write(curr_row.data() + editor.col_start, std::min(curr_row.size(), editor.col_end + 1) - editor.col_start);
     }
     vium::move_cursor_start_next();
   }
+  // debugging: bottom text
+  vium::set_cursor_bl();
+  std::cout << "cursor: " << editor.cursor_row << "," << editor.cursor_col << " | row start,end: " << editor.row_start
+    << "," << editor.row_end << " | col start,end: " << editor.col_start << "," << editor.col_end 
+    << "| row length: " << editor.rows[editor.row_start].size() << std::flush;
   vium::set_cursor_pos(editor.cursor_row, editor.cursor_col, editor);
 }
 
