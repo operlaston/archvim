@@ -59,13 +59,15 @@ void insert_mode(char c) {
       editor.cursor_left(1);
     }
   }
-  // else if (c == vium::ENTER) {
-  //   std::string &curr_row = editor.rows[editor.cursor_row];
-  //   size_t new_row_len = curr_row.size() - editor.cursor_col + 1;
-  //   editor.rows.emplace(editor.rows.begin() + editor.cursor_row,
-  //       curr_row.substr(editor.cursor_col, new_row_len));
-  //   curr_row.erase(editor.cursor_col, new_row_len);
-  // }
+  else if (c == vium::ENTER) {
+    std::string &curr_row = editor.rows[editor.cursor_row];
+    size_t new_row_len = curr_row.size() - editor.cursor_col;
+    editor.rows.emplace(editor.rows.begin() + editor.cursor_row + 1,
+        curr_row.substr(editor.cursor_col, new_row_len));
+    curr_row.erase(editor.cursor_col, new_row_len);
+    editor.cursor_down(1);
+    editor.cursor_left(editor.cursor_row);
+  }
   else {
     editor.rows[editor.cursor_row].insert(editor.cursor_col, 1, c);
     editor.cursor_right(1);
