@@ -2,6 +2,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <string>
+#include <format>
 #include <termios.h>
 #include <unistd.h>
 #include <sys/mman.h>
@@ -159,6 +161,27 @@ void read_in_file(const char *filename) {
   }
 }
 
+void write_editor_info() {
+  std::string mode_text;
+  switch (editor.mode) {
+    case vium::modes::NORMAL:
+      mode_text = "-- NORMAL --";
+      break;
+    case vium::modes::INSERT:
+      mode_text = "-- INSERT --";
+      break;
+    case vium::modes::COMMAND:
+      mode_text = "-- COMMAND --";
+      break;
+  }
+  std::string editor_info = std::format("{} | {} | cursor: {},{} | row start,end: {},{} | "
+      "col start,end: {},{} | row length: {}",
+      mode_text, static_cast<int>(editor.last_inputted_char), editor.cursor_row, editor.cursor_col,
+      editor.row_start, editor.row_end, editor.col_start, editor.col_end, editor.rows[editor.cursor_row].size());
+
+  editor.write_to_end_of_line(editor_info, 0);
+}
+
 void draw_screen() {
   vium::clear_screen();
   // move cursor to home position
@@ -170,17 +193,9 @@ void draw_screen() {
     }
     vium::raw::move_cursor_start_next();
   }
-  // debugging: bottom text
-  vium::raw::set_cursor_bl();
-  if (editor.mode == vium::modes::NORMAL) {
-    std::cout << "-- NORMAL -- | ";
-  }
-  else if (editor.mode == vium::modes::INSERT) {
-    std::cout << "-- INSERT -- | ";
-  }
-  std::cout << (int)editor.last_inputted_char << " | " << "cursor: " << editor.cursor_row << "," << editor.cursor_col << " | row start,end: " << editor.row_start
-    << "," << editor.row_end << " | col start,end: " << editor.col_start << "," << editor.col_end 
-    << "| row length: " << editor.rows[editor.cursor_row].size() << std::flush;
+
+  vium::raw::move_cursor_start_next();
+  write_editor_info();
   vium::set_cursor_pos(editor.cursor_row, editor.cursor_col, editor);
 }
 

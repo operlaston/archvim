@@ -106,7 +106,6 @@ namespace vium {
     inline static std::vector<std::string> rows{};
 
     modes mode;
-    std::string btext;
     std::string command;
     bool should_exit;
     size_t cursor_row;
@@ -123,7 +122,6 @@ namespace vium {
 
     state() :
       mode{modes::NORMAL},
-      btext{"-- NORMAL --"},
       should_exit{false},
       cursor_row{},
       cursor_col{},
@@ -138,18 +136,15 @@ namespace vium {
     void transition_to_insert() {
       saved_cursor_col = cursor_col;
       mode = vium::modes::INSERT;
-      btext = "-- INSERT --";
     }
     void transition_to_normal() {
       saved_cursor_col = cursor_col;
       mode = vium::modes::NORMAL;
-      btext = "-- NORMAL --";
     }
     void transition_to_command() {
       mode = vium::modes::COMMAND;
       // set cursor to bottom of screen and beginning of the line
       raw::set_cursor_bl();
-      btext = ":";
       command = "";
     }
     void cursor_up(size_t num_spaces) {
@@ -222,6 +217,10 @@ namespace vium {
       num_cols = std::min(num_cols, curr_row_last_col - col_end);
       col_start += num_cols;
       col_end += num_cols;
+    }
+    void write_to_end_of_line(const std::string& text, size_t start_col) {
+      size_t max_allowed_chars = col_end - start_col + 1;
+      safe_write(text.data(), std::min(text.size(), max_allowed_chars));
     }
   };
 
