@@ -58,6 +58,15 @@ void insert_mode(char c) {
       editor.rows[editor.cursor_row].erase(editor.cursor_col - 1, 1);
       editor.cursor_left(1);
     }
+    else if (editor.cursor_row > 0){
+      std::string &prev_row = editor.rows[editor.cursor_row - 1];
+      std::string &curr_row = editor.rows[editor.cursor_row];
+      size_t prev_row_len = prev_row.size();
+      prev_row += curr_row;
+      editor.rows.erase(editor.rows.begin() + editor.cursor_row);
+      editor.cursor_up(1);
+      editor.cursor_right(prev_row_len + 1);
+    }
   }
   else if (c == vium::ENTER) {
     std::string &curr_row = editor.rows[editor.cursor_row];
