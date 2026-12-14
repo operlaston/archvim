@@ -184,10 +184,11 @@ void write_editor_info() {
 
 void draw_screen() {
   vium::clear_screen();
-  // move cursor to home position
-  vium::raw::set_cursor_home();
   // scroll the window to the cursor's position so that the correct text is displayed
   editor.scroll_window_to_cursor();
+
+  // move cursor to home position (visually only) to begin rendering
+  vium::raw::set_cursor_home();
   for (size_t i = editor.row_start; i <= editor.row_end && i < vium::state::rows.size(); i++) {
     const std::string& curr_row = vium::state::rows[i];
     if (editor.col_start <= curr_row.size()) {
