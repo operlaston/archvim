@@ -179,7 +179,7 @@ void write_editor_info() {
       mode_text, static_cast<int>(editor.last_inputted_char), editor.cursor_row, editor.cursor_col,
       editor.row_start, editor.row_end, editor.col_start, editor.col_end, editor.rows[editor.cursor_row].size());
 
-  editor.write_to_end_of_line(editor_info, 0);
+  editor.write_to_end_of_line(editor_info, editor.col_start);
 }
 
 void draw_screen() {
@@ -194,7 +194,7 @@ void draw_screen() {
     vium::raw::move_cursor_start_next();
   }
 
-  vium::raw::move_cursor_start_next();
+  vium::raw::set_cursor_bl();
   write_editor_info();
   vium::set_cursor_pos(editor.cursor_row, editor.cursor_col, editor);
 }
