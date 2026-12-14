@@ -51,6 +51,7 @@ void normal_mode(char c) {
 
 void insert_mode(char c) {
   if (c == vium::ESC) {
+    editor.cursor_left(1);
     editor.transition_to_normal();
   }
   else if (c == vium::BACKSPACE || c == vium::BACKSPACE_ALT) {
@@ -75,7 +76,7 @@ void insert_mode(char c) {
         curr_row.substr(editor.cursor_col, new_row_len));
     curr_row.erase(editor.cursor_col, new_row_len);
     editor.cursor_down(1);
-    editor.cursor_left(editor.cursor_row);
+    editor.cursor_left(editor.cursor_col);
   }
   else {
     editor.rows[editor.cursor_row].insert(editor.cursor_col, 1, c);
