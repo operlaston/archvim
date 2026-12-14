@@ -149,9 +149,6 @@ namespace vium {
     }
     void cursor_up(size_t num_spaces) {
       num_spaces = std::min(num_spaces, cursor_row);
-      if (num_spaces > cursor_row - row_start) {
-        scroll_up(num_spaces - (cursor_row - row_start));
-      }
       cursor_row-=num_spaces;
       // cursor column cannot exceed the length of the new row
       size_t curr_row_last_col = rows[cursor_row].size() > 0 ? rows[cursor_row].size() - 1 : 0;
@@ -159,9 +156,6 @@ namespace vium {
     }
     void cursor_down(size_t num_spaces) {
       num_spaces = std::min(num_spaces, rows.size() - 1 - cursor_row);
-      if (num_spaces > row_end - cursor_row) {
-        scroll_down(num_spaces - (row_end - cursor_row));
-      }
       cursor_row+=num_spaces;
       // cursor column cannot exceed the length of the new row
       size_t curr_row_last_col = rows[cursor_row].size() > 0 ? rows[cursor_row].size() - 1 : 0;
@@ -169,9 +163,6 @@ namespace vium {
     }
     void cursor_left(size_t num_spaces) {
       num_spaces = std::min(num_spaces, cursor_col);
-      if (num_spaces > cursor_col - col_start) {
-        scroll_left(num_spaces - (cursor_col - col_start));
-      }
       if (num_spaces > 0) {
         // only update saved column position if we actually moved horizontally
         cursor_col -= num_spaces;
@@ -188,9 +179,6 @@ namespace vium {
         curr_row_last_col = rows[cursor_row].size() > 0 ? rows[cursor_row].size() - 1 : 0;
       }
       num_spaces = std::min(num_spaces, curr_row_last_col - cursor_col);
-      if (num_spaces > col_end - cursor_col) {
-        scroll_right(num_spaces - (col_end - cursor_col));
-      }
       if (num_spaces > 0) {
         // only update saved column position if we actually moved horizontally
         cursor_col+=num_spaces;
@@ -222,12 +210,29 @@ namespace vium {
       size_t max_allowed_chars = col_end - start_col + 1;
       safe_write(text.data(), std::min(text.size(), max_allowed_chars));
     }
+
+    void scroll_window_to_cursor() {
+      if (cursor_row < row_start) {
+        scroll_up(row_start - cursor_row);
+      }
+      else if (cursor_row > row_end) {
+        scroll_down(cursor_row - row_end);
+      }
+      if (cursor_col < col_start) {
+        scroll_left(col_start - cursor_col);
+      }
+      else if (cursor_col > col_end) {
+        scroll_right(cursor_col - col_end);
+      }
+    }
+
+    // update the cursor's position visually
+    void update_cursor_pos_on_screen() {
+      size_t row = cursor_row - row_start;
+      size_t col = cursor_col - col_start;
+      // update position visually
+      vium::push("[" + std::to_string(row + 1) + ";" + std::to_string(col + 1) +"H");
+    }
   };
 
-  // set cursor position given absolute row and col
-  inline void set_cursor_pos(size_t row, size_t col, const state& editor) {
-    row -= editor.row_start;
-    col -= editor.col_start;
-    vium::push("[" + std::to_string(row + 1) + ";" + std::to_string(col + 1) +"H");
-  }
 }
