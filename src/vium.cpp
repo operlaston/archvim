@@ -28,7 +28,10 @@ void enable_raw_mode() {
 }
 
 void normal_mode(char c) {
-  if (c == 'j') {
+  if (c == 'i') {
+    editor.transition_to_insert();
+  }
+  else if (c == 'j') {
     editor.cursor_down(1);
   }
   else if (c == 'k') {
@@ -47,7 +50,26 @@ void normal_mode(char c) {
 }
 
 void insert_mode(char c) {
-  (void)c;
+  if (c == vium::ESC) {
+    editor.transition_to_normal();
+  }
+  else if (c == vium::BACKSPACE || c == vium::BACKSPACE_ALT) {
+    if (editor.cursor_col > 0) {
+      editor.rows[editor.cursor_row].erase(editor.cursor_col - 1, 1);
+      editor.cursor_left(1);
+    }
+  }
+  // else if (c == vium::ENTER) {
+  //   std::string &curr_row = editor.rows[editor.cursor_row];
+  //   size_t new_row_len = curr_row.size() - editor.cursor_col + 1;
+  //   editor.rows.emplace(editor.rows.begin() + editor.cursor_row,
+  //       curr_row.substr(editor.cursor_col, new_row_len));
+  //   curr_row.erase(editor.cursor_col, new_row_len);
+  // }
+  else {
+    editor.rows[editor.cursor_row].insert(editor.cursor_col, 1, c);
+    editor.cursor_right(1);
+  }
 }
 
 void command_mode(char c) {
@@ -60,6 +82,7 @@ void process_input() {
     perror("read");
     std::exit(1);
   }
+  editor.last_inputted_char = c;
   switch (editor.mode) {
     case vium::modes::NORMAL:
       normal_mode(c);
@@ -123,17 +146,23 @@ void read_in_file(const char *filename) {
 void draw_screen() {
   vium::clear_screen();
   // move cursor to home position
-  vium::set_cursor_home();
+  vium::raw::set_cursor_home();
   for (size_t i = editor.row_start; i <= editor.row_end && i < vium::state::rows.size(); i++) {
     const std::string& curr_row = vium::state::rows[i];
     if (editor.col_start <= curr_row.size()) {
       vium::safe_write(curr_row.data() + editor.col_start, std::min(curr_row.size(), editor.col_end + 1) - editor.col_start);
     }
-    vium::move_cursor_start_next();
+    vium::raw::move_cursor_start_next();
   }
   // debugging: bottom text
-  vium::set_cursor_bl();
-  std::cout << "cursor: " << editor.cursor_row << "," << editor.cursor_col << " | row start,end: " << editor.row_start
+  vium::raw::set_cursor_bl();
+  if (editor.mode == vium::modes::NORMAL) {
+    std::cout << "-- NORMAL -- | ";
+  }
+  else if (editor.mode == vium::modes::INSERT) {
+    std::cout << "-- INSERT -- | ";
+  }
+  std::cout << (int)editor.last_inputted_char << " | " << "cursor: " << editor.cursor_row << "," << editor.cursor_col << " | row start,end: " << editor.row_start
     << "," << editor.row_end << " | col start,end: " << editor.col_start << "," << editor.col_end 
     << "| row length: " << editor.rows[editor.cursor_row].size() << std::flush;
   vium::set_cursor_pos(editor.cursor_row, editor.cursor_col, editor);

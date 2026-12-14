@@ -10,6 +10,9 @@
 
 namespace vium {
   constexpr char ESC = '\x1b';
+  constexpr char BACKSPACE = 127;
+  constexpr char BACKSPACE_ALT = '\b';
+  constexpr char ENTER = '\r';
   constexpr uint8_t CURSOR_POS_RCV_BUF_SIZE = 32;
 
   enum class modes : uint8_t{
@@ -56,47 +59,34 @@ namespace vium {
     }
   }
 
+  // raw functions don't update the internal state
+  // and simply request an action from the terminal
+  namespace raw {
+    // set cursor bottom left
+    inline void set_cursor_bl() {
+      vium::push("[999E");
+    }
 
-  // set cursor bottom left
-  inline void set_cursor_bl() {
-    vium::push("[999E");
-  }
+    // set cursor top left
+    inline void set_cursor_home() {
+      vium::push("[H");
+    }
 
-  // set cursor top left
-  inline void set_cursor_home() {
-    vium::push("[H");
-  }
+    inline void save_cursor_pos() {
+      vium::push("[s");
+    }
 
-  inline void save_cursor_pos() {
-    vium::push("[s");
-  }
+    inline void restore_cursor_pos() {
+      vium::push("[u");
+    }
 
-  inline void restore_cursor_pos() {
-    vium::push("[u");
-  }
+    inline void clear_curr_line() {
+      vium::push("[2K");
+    }
 
-  inline void clear_curr_line() {
-    vium::push("[2K");
-  }
-
-  inline void move_cursor_right(int num_spaces) {
-    vium::push("[" + std::to_string(num_spaces) + "C");
-  }
-
-  inline void move_cursor_left(int num_spaces) {
-    vium::push("[" + std::to_string(num_spaces) + "D");
-  }
-
-  inline void move_cursor_up(int num_spaces) {
-    vium::push("[" + std::to_string(num_spaces) + "A");
-  }
-
-  inline void move_cursor_down(int num_spaces) {
-    vium::push("[" + std::to_string(num_spaces) + "B");
-  }
-
-  inline void move_cursor_start_next() {
-    vium::push("[1E");
+    inline void move_cursor_start_next() {
+      vium::push("[1E");
+    }
   }
 
   inline struct winsize get_window_size() {
@@ -128,6 +118,9 @@ namespace vium {
     size_t col_start;
     size_t col_end;
 
+    // for debugging only (for now)
+    char last_inputted_char;
+
     state() :
       mode{modes::NORMAL},
       btext{"-- NORMAL --"},
@@ -143,20 +136,21 @@ namespace vium {
       col_end = windowsize.ws_col - 1;
     }
     void transition_to_insert() {
+      saved_cursor_col = cursor_col;
       mode = vium::modes::INSERT;
       btext = "-- INSERT --";
     }
     void transition_to_normal() {
+      saved_cursor_col = cursor_col;
       mode = vium::modes::NORMAL;
       btext = "-- NORMAL --";
     }
     void transition_to_command() {
       mode = vium::modes::COMMAND;
       // set cursor to bottom of screen and beginning of the line
-      set_cursor_bl();
+      raw::set_cursor_bl();
       btext = ":";
       command = "";
-      move_cursor_right(1);
     }
     void cursor_up(size_t num_spaces) {
       num_spaces = std::min(num_spaces, cursor_row);
