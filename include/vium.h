@@ -184,7 +184,14 @@ namespace vium {
       }
     }
     void cursor_right(size_t num_spaces) {
-      size_t curr_row_last_col = rows[cursor_row].size() > 0 ? rows[cursor_row].size() - 1 : 0;
+      size_t curr_row_last_col;
+      if (mode == modes::INSERT) {
+        // we can go 1 past the last column in insert mode unless the row length is 0
+        curr_row_last_col = rows[cursor_row].size() > 0 ? rows[cursor_row].size() : 0;
+      }
+      else {
+        curr_row_last_col = rows[cursor_row].size() > 0 ? rows[cursor_row].size() - 1 : 0;
+      }
       num_spaces = std::min(num_spaces, curr_row_last_col - cursor_col);
       if (num_spaces > col_end - cursor_col) {
         scroll_right(num_spaces - (col_end - cursor_col));

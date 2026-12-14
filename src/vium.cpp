@@ -31,6 +31,10 @@ void normal_mode(char c) {
   if (c == 'i') {
     editor.transition_to_insert();
   }
+  else if (c == 'a') {
+    editor.transition_to_insert();
+    editor.cursor_right(1);
+  }
   else if (c == 'j') {
     editor.cursor_down(1);
   }
@@ -62,11 +66,11 @@ void insert_mode(char c) {
     else if (editor.cursor_row > 0){
       std::string &prev_row = editor.rows[editor.cursor_row - 1];
       std::string &curr_row = editor.rows[editor.cursor_row];
-      size_t prev_row_len = prev_row.size();
+      size_t new_cursor_col = prev_row.size() > 0 ? prev_row.size() + 1 : 0;
       prev_row += curr_row;
       editor.rows.erase(editor.rows.begin() + editor.cursor_row);
       editor.cursor_up(1);
-      editor.cursor_right(prev_row_len + 1);
+      editor.cursor_right(new_cursor_col);
     }
   }
   else if (c == vium::ENTER) {
