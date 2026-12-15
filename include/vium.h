@@ -130,8 +130,8 @@ namespace vium {
       col_start{}
     {
       struct winsize windowsize = get_window_size();
-      row_end = windowsize.ws_row - 2;
-      col_end = windowsize.ws_col - 1;
+      row_end = std::max(static_cast<int>(windowsize.ws_row) - 2, 2);
+      col_end = std::max(static_cast<int>(windowsize.ws_col) - 1, 1);
     }
     void transition_to_insert() {
       saved_cursor_col = cursor_col;
@@ -232,6 +232,12 @@ namespace vium {
       size_t col = cursor_col - col_start;
       // update position visually
       vium::push("[" + std::to_string(row + 1) + ";" + std::to_string(col + 1) +"H");
+    }
+
+    void update_window_size() {
+      struct winsize new_win_sz = get_window_size();
+      row_end = std::max(static_cast<int>(new_win_sz.ws_row) - 2, 2) + row_start;
+      col_end = std::max(static_cast<int>(new_win_sz.ws_col) - 1, 1) + col_start;
     }
   };
 

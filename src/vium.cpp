@@ -1,3 +1,4 @@
+#include <signal.h>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -27,6 +28,11 @@ void enable_raw_mode() {
   termios raw_mode = old_term_mode;
   cfmakeraw(&raw_mode);
   tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw_mode);
+}
+
+void win_size_ch_handler(int signum) {
+  (void)signum;
+  // TODO
 }
 
 void normal_mode(char c) {
@@ -211,6 +217,14 @@ int main(int argc, char** argv) {
   }
   read_in_file(argv[1]);
   enable_raw_mode();
+
+  struct sigaction win_size_ch_action{};
+  win_size_ch_action.sa_handler = win_size_ch_handler;
+  win_size_ch_action.sa_flags = SA_RESTART;
+  if (sigaction(SIGWINCH, &win_size_ch_action, NULL) < 0) {
+    perror("sigaction");
+    return 1;
+  }
 
   while (!editor.should_exit) {
     draw_screen();
