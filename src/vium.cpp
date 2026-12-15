@@ -68,7 +68,7 @@ void insert_mode(char c) {
     else if (editor.cursor_row > 0){
       std::string &prev_row = editor.rows[editor.cursor_row - 1];
       std::string &curr_row = editor.rows[editor.cursor_row];
-      size_t new_cursor_col = prev_row.size() > 0 ? prev_row.size() + 1 : 0;
+      size_t new_cursor_col = prev_row.size() > 0 ? prev_row.size() : 0;
       prev_row += curr_row;
       editor.rows.erase(editor.rows.begin() + editor.cursor_row);
       editor.cursor_up(1);
