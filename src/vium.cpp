@@ -78,9 +78,11 @@ void insert_mode(char c) {
   else if (c == vium::ENTER) {
     std::string &curr_row = editor.rows[editor.cursor_row];
     size_t new_row_len = curr_row.size() - editor.cursor_col;
-    editor.rows.emplace(editor.rows.begin() + editor.cursor_row + 1,
-        curr_row.substr(editor.cursor_col, new_row_len));
+    std::string new_row = curr_row.substr(editor.cursor_col, new_row_len);
+    // erase before emplacing as emplacing will invalidate the reference to curr_row
     curr_row.erase(editor.cursor_col, new_row_len);
+    editor.rows.emplace(editor.rows.begin() + editor.cursor_row + 1,
+        std::move(new_row));
     editor.cursor_down(1);
     editor.cursor_left(editor.cursor_col);
   }
