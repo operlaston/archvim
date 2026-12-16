@@ -1,4 +1,3 @@
-#include <bits/types/sigset_t.h>
 #include <cerrno>
 #include <poll.h>
 #include <csignal>
@@ -9,7 +8,6 @@
 #include <fstream>
 #include <string>
 #include <format>
-#include <sys/poll.h>
 #include <termios.h>
 #include <unistd.h>
 #include <sys/mman.h>
@@ -247,6 +245,7 @@ int main(int argc, char** argv) {
 
   sigset_t sigwinch_set;
   sigemptyset(&sigwinch_set);
+  sigaddset(&sigwinch_set, SIGWINCH);
   sigprocmask(SIG_BLOCK, &sigwinch_set, &unblock_winch_sigset);
 
   struct sigaction win_size_ch_action{};
