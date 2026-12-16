@@ -47,8 +47,27 @@ void normal_mode(char c) {
     editor.transition_to_insert();
   }
   else if (c == 'a') {
-    editor.transition_to_insert();
     editor.cursor_right(1);
+    editor.transition_to_insert();
+  }
+  else if (c == 'I') {
+    const std::string& curr_row = editor.rows[editor.cursor_row];
+    bool set_cursor = false;
+    for (size_t i = 0; i < curr_row.size(); i++) {
+      if (curr_row[i] != ' ') {
+        editor.cursor_col = i;
+        set_cursor = true;
+        break;
+      }
+    }
+    if (!set_cursor) {
+      editor.cursor_col = curr_row.size();
+    }
+    editor.transition_to_insert();
+  }
+  else if (c == 'A') {
+    editor.cursor_col = editor.rows[editor.cursor_row].size();
+    editor.transition_to_insert();
   }
   else if (c == 'j') {
     editor.cursor_down(1);
@@ -61,6 +80,12 @@ void normal_mode(char c) {
   }
   else if (c == 'l') {
     editor.cursor_right(1);
+  }
+  else if (c == vium::CTRL_D) {
+    editor.cursor_down((editor.row_end - editor.row_start) / 2);
+  }
+  else if (c == vium::CTRL_U) {
+    editor.cursor_up((editor.row_end - editor.row_start) / 2);
   }
   // so there is always a way out -- remove this later
   else if (c == 'q') {

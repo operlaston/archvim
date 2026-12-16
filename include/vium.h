@@ -13,6 +13,8 @@ namespace vium {
   constexpr char BACKSPACE = 127;
   constexpr char BACKSPACE_ALT = '\b';
   constexpr char ENTER = '\r';
+  constexpr char CTRL_D = 4;
+  constexpr char CTRL_U = 21;
   constexpr uint8_t CURSOR_POS_RCV_BUF_SIZE = 32;
 
   enum class modes : uint8_t{
