@@ -103,7 +103,7 @@ namespace vium {
   }
 
   struct state {
-    inline static std::vector<std::string> rows{};
+    std::vector<std::string> rows;
 
     modes mode;
     std::string command;

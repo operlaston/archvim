@@ -1,3 +1,7 @@
+#include <bits/types/sigset_t.h>
+#include <cerrno>
+#include <poll.h>
+#include <csignal>
 #include <signal.h>
 #include <cstddef>
 #include <cstdio>
@@ -5,6 +9,7 @@
 #include <fstream>
 #include <string>
 #include <format>
+#include <sys/poll.h>
 #include <termios.h>
 #include <unistd.h>
 #include <sys/mman.h>
@@ -14,7 +19,11 @@
 #include <sys/stat.h>
 
 termios old_term_mode;
+sigset_t unblock_winch_sigset;
 vium::state editor;
+volatile sig_atomic_t is_win_resized = 0;
+
+void draw_screen();
 
 void restore_old_term_mode() { 
   tcsetattr(STDIN_FILENO, TCSAFLUSH, &old_term_mode);
@@ -30,9 +39,9 @@ void enable_raw_mode() {
   tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw_mode);
 }
 
-void win_size_ch_handler(int signum) {
+void sigwinch_handler(int signum) {
   (void)signum;
-  // TODO
+  is_win_resized = 1;
 }
 
 void normal_mode(char c) {
@@ -104,6 +113,24 @@ void command_mode(char c) {
 
 void process_input() {
   char c;
+  struct pollfd pfd = {
+    STDIN_FILENO,
+    POLLIN,
+    0
+  };
+
+  while (ppoll(&pfd, 1, NULL, &unblock_winch_sigset) < 0) {
+    if (errno == EINTR && is_win_resized) {
+      editor.update_window_size();
+      draw_screen();
+      is_win_resized = 0;
+    }
+    else {
+      // non-sigwinch induced error
+      std::exit(1);
+    }
+  }
+
   if (read(STDIN_FILENO, &c, 1) != 1) {
     perror("read");
     std::exit(1);
@@ -162,10 +189,10 @@ void read_in_file(const char *filename) {
     if (!line.empty() && line.back() == '\r') {
       line.pop_back();
     }
-    vium::state::rows.push_back(std::move(line));
+    editor.rows.push_back(std::move(line));
   }
-  if (vium::state::rows.empty()) {
-    vium::state::rows.emplace_back();
+  if (editor.rows.empty()) {
+    editor.rows.emplace_back();
   }
 }
 
@@ -197,8 +224,8 @@ void draw_screen() {
 
   // move cursor to home position (visually only) to begin rendering
   vium::raw::set_cursor_home();
-  for (size_t i = editor.row_start; i <= editor.row_end && i < vium::state::rows.size(); i++) {
-    const std::string& curr_row = vium::state::rows[i];
+  for (size_t i = editor.row_start; i <= editor.row_end && i < editor.rows.size(); i++) {
+    const std::string& curr_row = editor.rows[i];
     if (editor.col_start <= curr_row.size()) {
       vium::safe_write(curr_row.data() + editor.col_start, std::min(curr_row.size(), editor.col_end + 1) - editor.col_start);
     }
@@ -218,13 +245,19 @@ int main(int argc, char** argv) {
   read_in_file(argv[1]);
   enable_raw_mode();
 
+  sigset_t sigwinch_set;
+  sigemptyset(&sigwinch_set);
+  sigprocmask(SIG_BLOCK, &sigwinch_set, &unblock_winch_sigset);
+
   struct sigaction win_size_ch_action{};
-  win_size_ch_action.sa_handler = win_size_ch_handler;
+  win_size_ch_action.sa_handler = sigwinch_handler;
   win_size_ch_action.sa_flags = SA_RESTART;
   if (sigaction(SIGWINCH, &win_size_ch_action, NULL) < 0) {
     perror("sigaction");
     return 1;
   }
+
+  editor.update_window_size();
 
   while (!editor.should_exit) {
     draw_screen();
