@@ -143,18 +143,23 @@ void exec_command() {
 
 void command_mode(char c) {
   if (c == vium::ESC) {
+    editor.cursor_col = editor.saved_cursor_col;
     editor.transition_to_normal();
   }
   else if (c == vium::ENTER) {
     exec_command();
+    editor.transition_to_normal();
   }
   else if (c == vium::BACKSPACE || c == vium::BACKSPACE_ALT) {
     if (editor.command.size() == 1) {
+      editor.cursor_col = editor.saved_cursor_col;
       editor.transition_to_normal();
     }
     else {
       editor.command.erase(editor.command.size() - 1, 1);
-      editor.cursor_left(1);
+      if (editor.command.size() < editor.col_end - editor.col_start) {
+        editor.cursor_left(1);
+      }
     }
   }
   else {

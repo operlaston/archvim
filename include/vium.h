@@ -169,7 +169,9 @@ namespace vium {
       if (num_spaces > 0) {
         // only update saved column position if we actually moved horizontally
         cursor_col -= num_spaces;
-        saved_cursor_col = cursor_col;
+        if (mode != modes::COMMAND) {
+          saved_cursor_col = cursor_col;
+        }
       }
     }
     void cursor_right(size_t num_spaces) {
@@ -178,6 +180,10 @@ namespace vium {
         // we can go 1 past the last column in insert mode unless the row length is 0
         curr_row_last_col = rows[cursor_row].size() > 0 ? rows[cursor_row].size() : 0;
       }
+      else if (mode == modes::COMMAND) {
+        // we can go as far as the window allows
+        curr_row_last_col = col_end;
+      }
       else {
         curr_row_last_col = rows[cursor_row].size() > 0 ? rows[cursor_row].size() - 1 : 0;
       }
@@ -185,7 +191,9 @@ namespace vium {
       if (num_spaces > 0) {
         // only update saved column position if we actually moved horizontally
         cursor_col+=num_spaces;
-        saved_cursor_col = cursor_col;
+        if (mode != modes::COMMAND) {
+          saved_cursor_col = cursor_col;
+        }
       }
     }
     void scroll_up(size_t num_rows) {
