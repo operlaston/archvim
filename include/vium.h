@@ -64,14 +64,15 @@ namespace vium {
   // raw functions don't update the internal state
   // and simply request an action from the terminal
   namespace raw {
-    // set cursor bottom left
-    inline void set_cursor_bl() {
-      vium::push("[999E");
-    }
 
     // set cursor top left
     inline void set_cursor_home() {
       vium::push("[H");
+    }
+
+    // set cursor bottom left
+    inline void set_cursor_end() {
+      vium::push("[999E");
     }
 
     inline void save_cursor_pos() {
@@ -132,8 +133,8 @@ namespace vium {
       col_start{}
     {
       struct winsize windowsize = get_window_size();
-      row_end = std::max(static_cast<int>(windowsize.ws_row) - 2, 2);
-      col_end = std::max(static_cast<int>(windowsize.ws_col) - 1, 1);
+      row_end = std::max(static_cast<int>(windowsize.ws_row), 2) - 2;
+      col_end = std::max(static_cast<int>(windowsize.ws_col), 1) - 1;
     }
     void transition_to_insert() {
       saved_cursor_col = cursor_col;
@@ -144,10 +145,10 @@ namespace vium {
       mode = vium::modes::NORMAL;
     }
     void transition_to_command() {
+      saved_cursor_col = cursor_col;
+      cursor_col = col_start + 1;
+      command = ":";
       mode = vium::modes::COMMAND;
-      // set cursor to bottom of screen and beginning of the line
-      raw::set_cursor_bl();
-      command = "";
     }
     void cursor_up(size_t num_spaces) {
       num_spaces = std::min(num_spaces, cursor_row);
@@ -214,17 +215,20 @@ namespace vium {
     }
 
     void scroll_window_to_cursor() {
-      if (cursor_row < row_start) {
-        scroll_up(row_start - cursor_row);
-      }
-      else if (cursor_row > row_end) {
-        scroll_down(cursor_row - row_end);
-      }
+      // scroll to col
       if (cursor_col < col_start) {
         scroll_left(col_start - cursor_col);
       }
       else if (cursor_col > col_end) {
         scroll_right(cursor_col - col_end);
+      }
+
+      // scroll to row
+      if (cursor_row < row_start) {
+        scroll_up(row_start - cursor_row);
+      }
+      else if (cursor_row > row_end) {
+        scroll_down(cursor_row - row_end);
       }
     }
 
@@ -236,10 +240,16 @@ namespace vium {
       vium::push("[" + std::to_string(row + 1) + ";" + std::to_string(col + 1) +"H");
     }
 
+    void update_cursor_pos_on_screen_cmd() {
+      size_t row = row_end - row_start + 1;
+      size_t col = cursor_col - col_start;
+      vium::push("[" + std::to_string(row + 1) + ";" + std::to_string(col + 1) + "H");
+    }
+
     void update_window_size() {
       struct winsize new_win_sz = get_window_size();
-      row_end = std::max(static_cast<int>(new_win_sz.ws_row) - 2, 2) + row_start;
-      col_end = std::max(static_cast<int>(new_win_sz.ws_col) - 1, 1) + col_start;
+      row_end = std::max(static_cast<int>(new_win_sz.ws_row), 2) - 2 + row_start;
+      col_end = std::max(static_cast<int>(new_win_sz.ws_col), 1) - 1 + col_start;
     }
   };
 

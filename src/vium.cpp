@@ -69,6 +69,9 @@ void normal_mode(char c) {
     editor.cursor_col = editor.rows[editor.cursor_row].size();
     editor.transition_to_insert();
   }
+  else if (c == ':') {
+    editor.transition_to_command();
+  }
   else if (c == 'j') {
     editor.cursor_down(1);
   }
@@ -130,8 +133,34 @@ void insert_mode(char c) {
   }
 }
 
+void exec_command() {
+  if (editor.command[0] == ':') {
+    if (editor.command == ":q") {
+      editor.should_exit = true;
+    }
+  }
+}
+
 void command_mode(char c) {
-  (void)c;
+  if (c == vium::ESC) {
+    editor.transition_to_normal();
+  }
+  else if (c == vium::ENTER) {
+    exec_command();
+  }
+  else if (c == vium::BACKSPACE || c == vium::BACKSPACE_ALT) {
+    if (editor.command.size() == 1) {
+      editor.transition_to_normal();
+    }
+    else {
+      editor.command.erase(editor.command.size() - 1, 1);
+      editor.cursor_left(1);
+    }
+  }
+  else {
+    editor.command += c;
+    editor.cursor_right(1);
+  }
 }
 
 void process_input() {
@@ -228,9 +257,8 @@ void write_editor_info() {
     case vium::modes::INSERT:
       mode_text = "-- INSERT --";
       break;
-    case vium::modes::COMMAND:
-      mode_text = "-- COMMAND --";
-      break;
+    default:
+      mode_text = "-- UNKNOWN --";
   }
   std::string editor_info = std::format("{} | {} | cursor: {},{} | row start,end: {},{} | "
       "col start,end: {},{} | row length: {}",
@@ -255,9 +283,15 @@ void draw_screen() {
     vium::raw::move_cursor_start_next();
   }
 
-  vium::raw::set_cursor_bl();
-  write_editor_info();
-  editor.update_cursor_pos_on_screen();
+  if (editor.mode == vium::modes::COMMAND) {
+    editor.write_to_end_of_line(editor.command, editor.col_start);
+    editor.update_cursor_pos_on_screen_cmd();
+  }
+  else {
+    vium::raw::set_cursor_end();
+    write_editor_info();
+    editor.update_cursor_pos_on_screen();
+  }
 }
 
 int main(int argc, char** argv) {
