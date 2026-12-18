@@ -108,7 +108,10 @@ namespace vium {
   struct state {
     std::vector<std::string> rows;
 
+    bool has_cr;
+    bool ends_with_newline;
     modes mode;
+    const char *filepath;
     std::string command;
     bool should_exit;
     size_t cursor_row;
@@ -124,7 +127,10 @@ namespace vium {
     char last_inputted_char;
 
     state() :
+      has_cr{false},
+      ends_with_newline{false},
       mode{modes::NORMAL},
+      filepath{},
       should_exit{false},
       cursor_row{},
       cursor_col{},

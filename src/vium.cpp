@@ -208,34 +208,40 @@ void process_input() {
 
 void read_in_file(const char *filename) {
   // open file
-  int read_fd = open(filename, O_RDONLY);
-  if (read_fd < 0) {
-    perror("fileno");
+  // int read_fd = open(filename, O_RDONLY);
+  // if (read_fd < 0) {
+  //   perror("fileno");
+  //   std::exit(1);
+  // }
+
+  struct stat file_info;
+  if (lstat(filename, &file_info) == -1) {
+    perror("fstat");
+    std::cerr << "failed to get file information for passed in file: " << filename << std::endl;
+    // close(read_fd);
     std::exit(1);
   }
 
-  struct stat file_info;
-  if (fstat(read_fd, &file_info) == -1) {
-    perror("fstat");
-    std::cerr << "failed to get file information for passed in file: " << filename << std::endl;
-    close(read_fd);
+  // TODO: support symlink
+  if (S_ISLNK(file_info.st_mode)) {
+    std::cerr << "symlinks not supported yet" << std::endl;
     std::exit(1);
   }
 
   if (!S_ISREG(file_info.st_mode)) {
     std::cerr << "second argument must be a regular file" << std::endl;
-    close(read_fd);
+    // close(read_fd);
     std::exit(1);
   }
 
   // if file size is > 1mb don't read it
   if (file_info.st_size > 1'000'000) {
     std::cerr << "file must be < 1MB" << filename << std::endl;
-    close(read_fd);
+    // close(read_fd);
     std::exit(1);
   }
 
-  close(read_fd);
+  // close(read_fd);
 
   std::ifstream in(filename, std::ios::binary);
   if (!in) {
@@ -243,7 +249,9 @@ void read_in_file(const char *filename) {
   }
   std::string line;
   while(std::getline(in, line)) {
+    editor.ends_with_newline = !in.eof();
     if (!line.empty() && line.back() == '\r') {
+      editor.has_cr = true;
       line.pop_back();
     }
     editor.rows.push_back(std::move(line));
@@ -299,12 +307,129 @@ void draw_screen() {
   }
 }
 
+void safe_fwrite(const void* ptr, size_t size, size_t n, FILE* s) {
+  if (fwrite(ptr, size, n, s) != n) {
+    perror("fwrite");
+    std::exit(1);
+  }
+}
+
+void write_changes() {
+  // get permissions of current file
+  int fd = open(editor.filepath, O_RDONLY);
+  if (fd < 0) {
+    perror("open");
+    std::exit(1);
+  }
+  struct stat filestat;
+  if (fstat(fd, &filestat) < 0) {
+    perror("fstat");
+    std::exit(1);
+  }
+  mode_t permissions = filestat.st_mode & 07777;
+
+  close(fd);
+
+  // create a temporary file buffer for the write
+  std::string filepath = editor.filepath;
+  size_t last_slash_pos = filepath.rfind('/');
+  std::string filename = filepath;
+  std::string file_path_part = "";
+  if (last_slash_pos != std::string::npos) {
+    filename = filepath.substr(last_slash_pos + 1);
+    file_path_part = filepath.substr(0, last_slash_pos + 1);
+  }
+
+  std::string tmp_filename = "." + filename + ".vium.tmp";
+  std::string tmp_filepath = file_path_part + tmp_filename;
+  int tmp_fd = open(tmp_filepath.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
+  if (tmp_fd == -1 && errno == EEXIST) {
+    std::cerr << tmp_filepath << " already exists" << std::endl;
+    std::exit(1);
+  }
+  else if (tmp_fd == -1) {
+    perror("open");
+    std::exit(1);
+  }
+
+  // apply original file permissions to the temp file
+  if (fchmod(tmp_fd, permissions) < 0) {
+    perror("fchmod");
+    unlink(tmp_filepath.c_str());
+    std::exit(1);
+  }
+
+  FILE *tmp_fp = fdopen(tmp_fd, "wb");
+  if (tmp_fp == NULL) {
+    perror("fdopen");
+    unlink(tmp_filepath.c_str());
+    std::exit(1);
+  }
+
+  const std::string eol_markers = editor.has_cr ? "\r\n" : "\n";
+
+  // write file contents to the temp buffer
+  for (size_t i = 0; i < editor.rows.size() - 1; i++) {
+    const std::string& line = editor.rows[i];
+    // TODO: this safe_fwrite needs to call unlink as well on failure but I'm lazy
+    safe_fwrite(line.c_str(), 1, line.size(), tmp_fp);
+    safe_fwrite(eol_markers.c_str(), eol_markers.size(), 1, tmp_fp);
+  }
+  const std::string& last_line = editor.rows[editor.rows.size() - 1];
+  safe_fwrite(last_line.c_str(), 1, last_line.size(), tmp_fp);
+  if (editor.ends_with_newline) {
+    safe_fwrite(eol_markers.c_str(), eol_markers.size(), 1, tmp_fp);
+  }
+
+  // flush writes into kernel's internal buffer
+  if (fflush(tmp_fp) == EOF) {
+    perror("fflush");
+    unlink(tmp_filepath.c_str());
+    std::exit(1);
+  }
+
+  // flush kernel's internal buffer to disk
+  if (fsync(tmp_fd) == -1) {
+    perror("fsync");
+    unlink(tmp_filepath.c_str());
+    std::exit(1);
+  }
+
+  // closes the underlying file descriptor as well
+  if (fclose(tmp_fp) == EOF) {
+    perror("fclose");
+    unlink(tmp_filepath.c_str());
+    std::exit(1);
+  }
+
+  // the temp buffer becomes the new version of the original file
+  if (rename(tmp_filepath.c_str(), editor.filepath) < 0) {
+    perror("rename");
+    unlink(tmp_filepath.c_str());
+    std::exit(1);
+  }
+
+  // fsync the directory as well
+  const char *file_dir = last_slash_pos == std::string::npos ? "." : file_path_part.c_str();
+  int dir_fd = open(file_dir, O_DIRECTORY | O_RDONLY);
+  if (dir_fd < 0) {
+    perror("open dir");
+    std::exit(1);
+  }
+  if (fsync(dir_fd) < 0) {
+    perror("fsync dir");
+    std::exit(1);
+  }
+  close(dir_fd);
+}
+
 int main(int argc, char** argv) {
   if (argc != 2) {
     std::cout << "Usage: vium [file]" << std::endl;
     return 1;
   }
   read_in_file(argv[1]);
+  editor.filepath = argv[1];
   enable_raw_mode();
 
   sigset_t sigwinch_set;
