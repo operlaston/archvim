@@ -22,6 +22,7 @@ vium::state editor;
 volatile sig_atomic_t is_win_resized = 0;
 
 void draw_screen();
+void write_changes();
 
 void restore_old_term_mode() { 
   tcsetattr(STDIN_FILENO, TCSAFLUSH, &old_term_mode);
@@ -136,6 +137,13 @@ void insert_mode(char c) {
 void exec_command() {
   if (editor.command[0] == ':') {
     if (editor.command == ":q") {
+      editor.should_exit = true;
+    }
+    if (editor.command == ":w") {
+      write_changes();
+    }
+    if (editor.command == ":wq") {
+      write_changes();
       editor.should_exit = true;
     }
   }
