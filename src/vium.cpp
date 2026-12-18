@@ -305,6 +305,7 @@ void draw_screen() {
   }
 
   if (editor.mode == vium::modes::COMMAND) {
+    vium::raw::set_cursor_end();
     editor.write_to_end_of_line(editor.command, editor.col_start);
     editor.update_cursor_pos_on_screen_cmd();
   }
