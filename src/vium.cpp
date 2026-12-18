@@ -91,10 +91,6 @@ void normal_mode(char c) {
   else if (c == vium::CTRL_U) {
     editor.cursor_up((editor.row_end - editor.row_start) / 2);
   }
-  // so there is always a way out -- remove this later
-  else if (c == 'q') {
-    editor.should_exit = true;
-  }
 }
 
 void insert_mode(char c) {
