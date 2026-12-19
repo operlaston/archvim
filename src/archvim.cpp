@@ -13,7 +13,7 @@
 #include <sys/mman.h>
 #include <fcntl.h>
 #include <iostream>
-#include <vium.h>
+#include <archvim.h>
 #include <sys/stat.h>
 
 termios old_term_mode;

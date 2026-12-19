@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(vium
+project(archvim
   VERSION 0.1.0
   LANGUAGES CXX
 )
@@ -14,19 +14,19 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 
-add_executable(vium
-  src/vium.cpp
+add_executable(archvim
+  src/archvim.cpp
 )
 
-target_include_directories(vium PRIVATE include)
+target_include_directories(archvim PRIVATE include)
 
 # Which C++ standard to use. PRIVATE means "only for building this target".
 # cxx_std_20 asks for C++20 or newer.
-target_compile_features(vium PRIVATE cxx_std_20)
+target_compile_features(archvim PRIVATE cxx_std_20)
 
 # Turn on compiler warnings. Generator expressions ($<...>) let us pick
 # flags per compiler: MSVC uses /W4, GCC/Clang use -Wall -Wextra etc.
-target_compile_options(vium PRIVATE
+target_compile_options(archvim PRIVATE
   $<$<CXX_COMPILER_ID:MSVC>:/W4>
   $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
 )
